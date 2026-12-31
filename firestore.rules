@@ -1,0 +1,157 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidVolume(v) {
+      return v is string && v in ['VOL_00', 'VOL_01', 'VOL_02', 'VOL_03', 'VOL_04'];
+    }
+
+    function isValidReliability(r) {
+      return r is string && r in ['A', 'B', 'C', 'D', 'E'];
+    }
+
+    function isValidArticle(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.url is string && data.url.size() >= 8 && data.url.size() <= 1000 &&
+        data.normalizedUrl is string && data.normalizedUrl.size() >= 4 && data.normalizedUrl.size() <= 1000 &&
+        data.titleFr is string && data.titleFr.size() <= 500 &&
+        data.titleAr is string && data.titleAr.size() <= 500 &&
+        data.summaryFr is string && data.summaryFr.size() <= 2000 &&
+        data.summaryAr is string && data.summaryAr.size() <= 2000 &&
+        data.sourceName is string && data.sourceName.size() <= 150 &&
+        isValidVolume(data.volume) &&
+        data.language is string && data.language in ['FR', 'AR', 'EN', 'ES', 'PT', 'OTHER'] &&
+        isValidReliability(data.reliability) &&
+        data.verification is string && data.verification in ['VERIFIED', 'PENDING', 'CORROBORATED', 'UNVERIFIED'] &&
+        (!('country' in data) || (data.country is string && data.country.size() <= 100)) &&
+        (!('region' in data) || (data.region is string && data.region.size() <= 100)) &&
+        (!('category' in data) || (data.category is string && data.category.size() <= 120)) &&
+        (!('briefingWindow' in data) || (data.briefingWindow is string && data.briefingWindow.size() <= 20)) &&
+        (!('imageUrl' in data) || data.imageUrl == null || (data.imageUrl is string && data.imageUrl.size() <= 1200)) &&
+        (!('breaking' in data) || data.breaking is bool) &&
+        (!('bookmarked' in data) || data.bookmarked is bool) &&
+        data.publishedAtMs is int && data.publishedAtMs > 0 &&
+        (!('latitude' in data) || data.latitude == null || (data.latitude is number && data.latitude >= -90 && data.latitude <= 90)) &&
+        (!('longitude' in data) || data.longitude == null || (data.longitude is number && data.longitude >= -180 && data.longitude <= 180)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSource(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 150 &&
+        data.url is string && data.url.size() >= 8 && data.url.size() <= 1000 &&
+        (!('rssUrl' in data) || data.rssUrl == null || (data.rssUrl is string && data.rssUrl.size() <= 1000)) &&
+        data.platform is string && data.platform in ['WEB_RSS', 'YOUTUBE', 'X_TWITTER', 'TELEGRAM', 'SOCIAL'] &&
+        isValidVolume(data.volume) &&
+        (!('country' in data) || (data.country is string && data.country.size() <= 100)) &&
+        (!('region' in data) || (data.region is string && data.region.size() <= 100)) &&
+        (!('language' in data) || (data.language is string && data.language.size() <= 30)) &&
+        isValidReliability(data.reliability) &&
+        data.priority is string && data.priority in ['P1', 'P2', 'P3', 'P4'] &&
+        data.enabled is bool &&
+        (!('lastStatus' in data) || (data.lastStatus is string && data.lastStatus.size() <= 120)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRun(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.windowLabel is string && data.windowLabel.size() >= 1 && data.windowLabel.size() <= 60 &&
+        data.fetchedCount is int && data.fetchedCount >= 0 &&
+        data.keptCount is int && data.keptCount >= 0 &&
+        data.failedSources is int && data.failedSources >= 0 &&
+        data.startedAtMs is int && data.startedAtMs > 0 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidReport(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.windowLabel is string && data.windowLabel.size() >= 1 && data.windowLabel.size() <= 60 &&
+        data.articleCount is int && data.articleCount >= 0 &&
+        (!('volumesIncluded' in data) || (data.volumesIncluded is string && data.volumesIncluded.size() <= 120)) &&
+        data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200 &&
+        data.generatedAtMs is int && data.generatedAtMs > 0 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/articles/{articleId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(articleId);
+      allow create: if isOwner(userId) && isValidId(articleId) &&
+        incoming().keys().hasAll(['userId', 'url', 'normalizedUrl', 'titleFr', 'titleAr', 'summaryFr', 'summaryAr', 'sourceName', 'volume', 'language', 'reliability', 'verification', 'publishedAtMs', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'url', 'normalizedUrl', 'titleFr', 'titleAr', 'summaryFr', 'summaryAr', 'sourceName', 'volume', 'language', 'reliability', 'verification', 'country', 'region', 'category', 'briefingWindow', 'imageUrl', 'breaking', 'bookmarked', 'publishedAtMs', 'latitude', 'longitude', 'createdAt', 'updatedAt']) &&
+        isValidArticle(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(articleId) &&
+        isValidArticle(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['titleFr', 'titleAr', 'summaryFr', 'summaryAr', 'volume', 'reliability', 'verification', 'breaking', 'bookmarked', 'category', 'country', 'region', 'latitude', 'longitude', 'imageUrl', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(articleId);
+    }
+
+    match /users/{userId}/sources/{sourceId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(sourceId);
+      allow create: if isOwner(userId) && isValidId(sourceId) &&
+        incoming().keys().hasAll(['userId', 'name', 'url', 'platform', 'volume', 'reliability', 'priority', 'enabled', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'name', 'url', 'rssUrl', 'platform', 'volume', 'country', 'region', 'language', 'reliability', 'priority', 'enabled', 'lastStatus', 'createdAt', 'updatedAt']) &&
+        isValidSource(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(sourceId) &&
+        isValidSource(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'url', 'rssUrl', 'platform', 'volume', 'country', 'region', 'language', 'reliability', 'priority', 'enabled', 'lastStatus', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(sourceId);
+    }
+
+    match /users/{userId}/runs/{runId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(runId);
+      allow create: if isOwner(userId) && isValidId(runId) &&
+        incoming().keys().hasAll(['userId', 'windowLabel', 'fetchedCount', 'keptCount', 'failedSources', 'startedAtMs', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'windowLabel', 'fetchedCount', 'keptCount', 'failedSources', 'startedAtMs', 'createdAt', 'updatedAt']) &&
+        isValidRun(incoming(), userId);
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(runId);
+    }
+
+    match /users/{userId}/reports/{reportId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(reportId);
+      allow create: if isOwner(userId) && isValidId(reportId) &&
+        incoming().keys().hasAll(['userId', 'title', 'windowLabel', 'articleCount', 'fileName', 'generatedAtMs', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'title', 'windowLabel', 'articleCount', 'volumesIncluded', 'fileName', 'generatedAtMs', 'createdAt', 'updatedAt']) &&
+        isValidReport(incoming(), userId);
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(reportId);
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Veille Maritime",
+  "description": "Bilingual (FR/AR) maritime, naval, military, and geopolitical intelligence monitoring platform with AI classification, live RSS feeds, interactive map, and PDF bulletin export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

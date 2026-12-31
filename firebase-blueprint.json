@@ -1,0 +1,110 @@
+{
+  "entities": {
+    "Article": {
+      "title": "Article",
+      "description": "Verified maritime, naval, military, or geopolitical intelligence article stored per user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "url": { "type": "string", "description": "Canonical HTTPS publisher URL." },
+        "normalizedUrl": { "type": "string", "description": "Deduplication key URL." },
+        "titleFr": { "type": "string", "description": "French headline." },
+        "titleAr": { "type": "string", "description": "Arabic headline." },
+        "summaryFr": { "type": "string", "description": "French concise summary." },
+        "summaryAr": { "type": "string", "description": "Arabic concise summary." },
+        "sourceName": { "type": "string", "description": "Publisher name." },
+        "volume": { "type": "string", "enum": ["VOL_00", "VOL_01", "VOL_02", "VOL_03", "VOL_04"] },
+        "language": { "type": "string", "enum": ["FR", "AR", "EN", "ES", "PT", "OTHER"] },
+        "reliability": { "type": "string", "enum": ["A", "B", "C", "D", "E"] },
+        "verification": { "type": "string", "enum": ["VERIFIED", "PENDING", "CORROBORATED", "UNVERIFIED"] },
+        "country": { "type": "string", "description": "Country or zone." },
+        "region": { "type": "string", "description": "Geographic region." },
+        "category": { "type": "string", "description": "Maritime intelligence category." },
+        "briefingWindow": { "type": "string", "description": "Casablanca briefing window HH:mm." },
+        "imageUrl": { "type": "string", "description": "Optional thumbnail URL." },
+        "breaking": { "type": "boolean", "description": "Breaking alert flag." },
+        "bookmarked": { "type": "boolean", "description": "Saved bookmark flag." },
+        "publishedAtMs": { "type": "integer", "description": "Publication epoch milliseconds." },
+        "latitude": { "type": "number", "description": "Optional geolocation latitude." },
+        "longitude": { "type": "number", "description": "Optional geolocation longitude." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "url", "normalizedUrl", "titleFr", "titleAr", "summaryFr", "summaryAr", "sourceName", "volume", "language", "reliability", "verification", "publishedAtMs", "createdAt", "updatedAt"]
+    },
+    "MonitoredSource": {
+      "title": "MonitoredSource",
+      "description": "User-configured RSS, YouTube, or social intelligence source.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "url": { "type": "string" },
+        "rssUrl": { "type": "string" },
+        "platform": { "type": "string", "enum": ["WEB_RSS", "YOUTUBE", "X_TWITTER", "TELEGRAM", "SOCIAL"] },
+        "volume": { "type": "string", "enum": ["VOL_00", "VOL_01", "VOL_02", "VOL_03", "VOL_04"] },
+        "country": { "type": "string" },
+        "region": { "type": "string" },
+        "language": { "type": "string" },
+        "reliability": { "type": "string", "enum": ["A", "B", "C", "D", "E"] },
+        "priority": { "type": "string", "enum": ["P1", "P2", "P3", "P4"] },
+        "enabled": { "type": "boolean" },
+        "lastStatus": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "name", "url", "platform", "volume", "reliability", "priority", "enabled", "createdAt", "updatedAt"]
+    },
+    "CollectionRun": {
+      "title": "CollectionRun",
+      "description": "History of live RSS/AI collection runs.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "windowLabel": { "type": "string" },
+        "fetchedCount": { "type": "integer" },
+        "keptCount": { "type": "integer" },
+        "failedSources": { "type": "integer" },
+        "startedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "windowLabel", "fetchedCount", "keptCount", "failedSources", "startedAtMs", "createdAt", "updatedAt"]
+    },
+    "PdfReport": {
+      "title": "PdfReport",
+      "description": "Metadata history for generated bilingual PDF bulletins.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "windowLabel": { "type": "string" },
+        "articleCount": { "type": "integer" },
+        "volumesIncluded": { "type": "string" },
+        "fileName": { "type": "string" },
+        "generatedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "title", "windowLabel", "articleCount", "fileName", "generatedAtMs", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/articles/{articleId}": {
+      "schema": { "$ref": "#/entities/Article" },
+      "description": "User-scoped intelligence articles."
+    },
+    "/users/{userId}/sources/{sourceId}": {
+      "schema": { "$ref": "#/entities/MonitoredSource" },
+      "description": "User-scoped monitored intelligence sources."
+    },
+    "/users/{userId}/runs/{runId}": {
+      "schema": { "$ref": "#/entities/CollectionRun" },
+      "description": "User-scoped collection run history."
+    },
+    "/users/{userId}/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/PdfReport" },
+      "description": "User-scoped PDF bulletin report history."
+    }
+  }
+}
